@@ -26,5 +26,3 @@ Rain follows a wet day 66.9% of the time vs 26.8% after a dry day.
 ## Limitations
 One city, four years. The model beats the persistence baseline by under one point of accuracy, so its main value is calibrated probabilities, not sharper yes/no calls. Not a substitute for an official forecast.
 
-## Future work
-Add humidity and pressure data, longer history, and a FastAPI endpoint for the model.

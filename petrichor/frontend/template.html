@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Petrichor: Seattle rain odds</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f2a2e;--fog:#eef2f1;--panel:#fff;--rain:#3d6f8e;--sun:#e0a93b;--mute:#566b6e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--ink:#e6efee;--fog:#0c1c1f;--panel:#12292d;--rain:#7fb0d0;--mute:#9db3b5;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--fog);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif}
+.w{max-width:1040px;margin:auto;padding:0 20px}nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+nav b{font:600 22px "Newsreader",Georgia,serif}nav a{color:var(--mute);margin-left:18px;text-decoration:none}nav a:hover,nav a:focus-visible{color:var(--ink);text-decoration:underline}
+h1,h2{font-family:"Newsreader",Georgia,serif;font-weight:600;line-height:1.1}h1{font-size:clamp(34px,6vw,60px);margin:.2em 0 .3em;max-width:14em}h2{font-size:30px;margin:0 0 .4em}
+p.lead{color:var(--mute);max-width:36em;font-size:18px}
+.stage{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;background:var(--panel);border-radius:6px;padding:28px;margin:28px 0}
+.big{font:600 clamp(80px,16vw,148px)/1 "Newsreader",Georgia,serif;color:var(--rain)}.big small{font-size:.4em}
+.bar{height:10px;background:var(--fog);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--rain);transition:width .35s}
+label{display:flex;justify-content:space-between;margin-top:14px;font-weight:600}label output{color:var(--rain)}
+input[type=range]{width:100%;accent-color:var(--rain)}input[type=date]{font:inherit;padding:6px;background:var(--fog);color:var(--ink);border:1px solid var(--mute);border-radius:4px}
+section{margin:56px 0}canvas{width:100%;height:240px;background:var(--panel);border-radius:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.stats div{background:var(--panel);padding:16px;border-radius:6px}
+.stats strong{display:block;font:600 30px "Newsreader",serif;color:var(--rain)}
+button{font:600 16px "Instrument Sans",system-ui,sans-serif;background:var(--ink);color:var(--fog);border:0;padding:11px 18px;border-radius:4px;cursor:pointer}button:focus-visible{outline:3px solid var(--sun)}
+footer{padding:30px 0 50px;color:var(--mute);font-size:14px;border-top:1px solid var(--mute)}
+@media(max-width:760px){.stage{grid-template-columns:1fr}}
+</style></head><body><div class="w">
+<nav><b>Petrichor</b><span><a href="#forecast">Forecast</a><a href="#seasons">Seasons</a><a href="#model">Model</a><a href="#how">How it works</a></span></nav>
+<header><h1>Will it rain in Seattle tomorrow?</h1><p class="lead">Enter today's weather and get tomorrow's rain odds from a model trained on Seattle daily records.</p></header>
+<div class="stage" id="forecast"><div>
+<div class="big" aria-live="polite"><span id="pct">0</span><small>%</small></div><p id="verdict"></p>
+<div class="bar"><i id="fill"></i></div></div>
+<div><label for="dt">Today's date</label><input type="date" id="dt" value="2015-11-15" min="2012-01-01">
+<label for="pr">Rain today <output id="o1"></output></label><input id="pr" type="range" min="0" max="60" step="0.5" value="0">
+<label for="tx">High <output id="o2"></output></label><input id="tx" type="range" min="-2" max="36" step="0.5" value="12">
+<label for="tn">Low <output id="o3"></output></label><input id="tn" type="range" min="-8" max="20" step="0.5" value="6">
+<label for="wd">Wind <output id="o4"></output></label><input id="wd" type="range" min="0" max="10" step="0.1" value="3"></div></div>
+<section id="seasons"><h2>Seattle's rain calendar</h2><p class="lead">Share of days followed by rain, by month, from the full dataset.</p><canvas id="cv" role="img" aria-label="Bar chart of next-day rain share by month"></canvas>
+<p><button id="dl">Download monthly table (CSV)</button></p></section>
+<section id="model"><h2>How well does it work?</h2><p class="lead">Trained on 2012–2014, scored on 2015 days the model never saw.</p><div class="stats" id="st"></div></section>
+<section id="how"><h2>How it works</h2><p class="lead">A logistic regression uses today's rainfall, high, daily temperature range, wind, whether it rained, and the time of year. The browser runs the exact coefficients trained in Python (<code>backend/build.py</code>), so every slider calls the real model.</p></section>
+<footer>Data: Seattle weather 2012–2015 from the vega-datasets repository (BSD-3-Clause; original NOAA records). Limits: one city, four years, daily resolution. Odds are statistical, not a replacement for the official forecast.</footer></div>
+<script>
+const M=__DATA__,$=i=>document.getElementById(i),mn=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function predict(){const d=new Date($("dt").value+"T00:00"),doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),
+pr=+$("pr").value,tx=+$("tx").value,tn=Math.min(+$("tn").value,tx),wd=+$("wd").value;
+const x=[pr,tx,tx-tn,wd,pr>0?1:0,Math.sin(2*Math.PI*doy/365.25),Math.cos(2*Math.PI*doy/365.25)];
+let z=M.intercept;x.forEach((v,i)=>z+=M.coef[i]*(v-M.mean[i])/M.scale[i]);const p=1/(1+Math.exp(-z));
+$("o1").textContent=pr+" mm";$("o2").textContent=tx+"°C";$("o3").textContent=tn+"°C";$("o4").textContent=wd+" m/s";
+$("pct").textContent=Math.round(p*100);$("fill").style.width=p*100+"%";
+$("verdict").textContent=p>.6?"Bring an umbrella.":p>.4?"Toss-up. A hood is enough.":"Likely dry.";}
+document.querySelectorAll("input").forEach(e=>e.addEventListener("input",predict));predict();
+function chart(){const c=$("cv"),r=devicePixelRatio||1,w=c.clientWidth,h=240;c.width=w*r;c.height=h*r;const g=c.getContext("2d");g.scale(r,r);
+const cs=getComputedStyle(document.body),bw=w/12;g.font="13px sans-serif";M.monthly.forEach((m,i)=>{const bh=m.rain_share*(h-50);
+g.fillStyle=cs.getPropertyValue("--rain");g.fillRect(i*bw+bw*.2,h-30-bh,bw*.6,bh);g.fillStyle=cs.color;g.textAlign="center";
+g.fillText(Math.round(m.rain_share*100)+"%",i*bw+bw/2,h-34-bh);g.fillText(mn[i],i*bw+bw/2,h-10)})}
+chart();addEventListener("resize",chart);
+const pc=v=>(v*100).toFixed(1)+"%";$("st").innerHTML=[[pc(M.acc),"accuracy on "+M.n_test+" unseen days"],[pc(M.base),"always guessing the majority"],[pc(M.persist),"'tomorrow equals today'"],[M.auc.toFixed(2),"ROC AUC"],[pc(M.after_rain)+" / "+pc(M.after_dry),"rain after a wet / dry day"]].map(a=>`<div><strong>${a[0]}</strong>${a[1]}</div>`).join("");
+$("dl").onclick=()=>{const t="month,rain_share,avg_precip_mm,avg_tmax_c\n"+M.monthly.map(m=>[mn[m.month-1],m.rain_share,m.avg_precip,m.avg_tmax].join(",")).join("\n");
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download="seattle_monthly_rain.csv";a.click()};
+</script></body></html>

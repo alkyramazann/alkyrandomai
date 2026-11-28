@@ -27,5 +27,3 @@ Curated skill dictionary with word-boundary regex (case-sensitive for ambiguous 
 ## Limitations
 Dictionary extraction misses skills outside the list and can mis-hit short tokens. Salary columns may mix hourly/annual units or currencies; clean them first. Title normalisation is rule-based. Job categories are normalised role labels, not a trained classifier. Postings are one source's sample, not the whole market. No screenshots or result tables are included yet.
 
-## Future work
-Trained title classifier, embeddings-based skill extraction, salary unit normalisation, ESCO/O*NET taxonomy, exports, auth.

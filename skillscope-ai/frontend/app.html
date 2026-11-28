@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkillScope AI · Dashboard</title><link rel="stylesheet" href="style.css"><script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script></head><body><div class="app">
+<aside class="side"><a href="index.html"><b>SkillScope AI</b></a><br><br>
+<button data-p="ov" class="on">Market Overview</button><button data-p="sk">Skill Intelligence</button><button data-p="sa">Salary Explorer</button>
+<button data-p="ca">Career Path</button><button data-p="an">JD Analyzer</button><button data-p="up">Data Upload</button></aside>
+<main class="main"><div id="ban" class="banner" hidden></div>
+<div class="pane on" id="ov"><h2>Market Overview</h2><div class="grid" id="kpi"></div><div id="c1" class="chart"></div><div id="c2" class="chart"></div><div id="c3" class="chart"></div>
+<div class="row"><button class="btn" id="clb">Cluster job descriptions</button></div><div id="cl"></div></div>
+<div class="pane" id="sk"><h2>Skill Intelligence</h2><div class="row"><input id="sq" placeholder="e.g. Python"><button class="btn" id="sb">Analyze skill</button></div><div id="so"></div>
+<div class="row"><input id="cq" placeholder="Compare: Python, SQL, Spark"><button class="btn" id="cb">Compare</button></div><div id="co" class="chart" hidden></div></div>
+<div class="pane" id="sa"><h2>Salary Explorer</h2><div class="row"><input id="st" placeholder="Job title filter (optional)"><select id="sg"><option value="role">By role</option><option value="experience">By experience</option><option value="location">By location</option></select><button class="btn" id="sx">Explore</button></div><div id="sc" class="chart"></div><div id="sm" class="mut"></div></div>
+<div class="pane" id="ca"><h2>Career Path Explorer</h2><div class="row"><input id="cs" placeholder="Your skills, comma separated"><input id="ct" list="rl" placeholder="Target role"><datalist id="rl"></datalist><button class="btn" id="cg">Find gaps</button></div><div id="cr"></div></div>
+<div class="pane" id="an"><h2>Job Description Analyzer</h2><textarea id="at" rows="9" placeholder="Paste a job description"></textarea><div class="row"><button class="btn" id="ab">Analyze</button></div><div id="ar"></div></div>
+<div class="pane" id="up"><h2>Data Upload Studio</h2><p class="mut">CSV needs a job title and a job description column. Optional: salary (or salary_min/max), location, industry, experience, date.</p><div class="row"><input type="file" id="uf" accept=".csv"><button class="btn" id="ub">Upload &amp; analyze</button></div><div id="ur"></div></div>
+</main></div><script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api=async(p,o)=>{const r=await fetch('/api'+p,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(typeof j.detail==='string'?j.detail:'Request failed ('+r.status+')');return j};
+const L=t=>({title:t,paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#c9d1e6'},margin:{t:40,l:55,r:10,b:70}});
+const plot=(id,d,t)=>{$('#'+id).hidden=false;Plotly.newPlot(id,d,L(t),{displayModeBar:false,responsive:true})};
+const bar=(id,x,y,t)=>plot(id,[{x,y,type:'bar',marker:{color:'#6d7cff'}}],t);
+const tbl=(rows,cols)=>'<table><tr>'+cols.map(c=>'<th>'+esc(c[0])+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+cols.map(c=>'<td>'+esc(c[1](r))+'</td>').join('')+'</tr>').join('')+'</table>';
+const pct=v=>(v*100).toFixed(1)+'%',money=v=>v==null?'n/a':Math.round(v).toLocaleString();
+const run=(btn,out,fn)=>{$(btn).onclick=async()=>{const o=$(out);o.innerHTML='<span class="mut">Working…</span>';try{await fn(o)}catch(e){o.innerHTML='<span class="err">'+esc(e.message)+'</span>'}}};
+document.querySelectorAll('.side button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.side button,.pane').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.p).classList.add('on');if(b.dataset.p==='ov')loadOv()});
+async function status(){const s=await api('/status');const b=$('#ban');b.hidden=s.loaded;if(!s.loaded)b.textContent='No dataset loaded. Open Data Upload and add a CSV of job postings, or place data/jobs.csv and restart.';return s.loaded}
+async function loadOv(){if(!await status())return;try{const o=await api('/overview');
+$('#kpi').innerHTML=[['Postings',o.total],['With salary',o.with_salary],['Median salary',o.salary?money(o.salary.median):'n/a'],['Distinct top skills',o.top_skills.length]].map(k=>'<div class="card"><div class="mut">'+k[0]+'</div><div class="kpi">'+esc(k[1])+'</div></div>').join('');
+bar('c1',o.top_skills.map(s=>s.skill),o.top_skills.map(s=>s.share*100),'Most demanded skills (% of postings)');
+['c2','c3'].forEach(i=>$('#'+i).hidden=true);
+if(o.industries)bar('c2',o.industries.map(s=>s.name),o.industries.map(s=>s.count),'Industry distribution');
+if(o.trend)plot('c3',[{x:o.trend.map(t=>t.month),y:o.trend.map(t=>t.count),type:'scatter',line:{color:'#8b6dff'}}],'Postings per month');
+else if(o.locations)bar('c3',o.locations.map(s=>s.name),o.locations.map(s=>s.count),'Geographic distribution');
+$('#rl').innerHTML=(await api('/roles')).map(r=>'<option>'+esc(r)).join('')}catch(e){$('#kpi').innerHTML='<span class="err">'+esc(e.message)+'</span>'}}
+run('#clb','#cl',async o=>{const r=await api('/clusters');o.innerHTML='<p class="mut">k='+r.k+', silhouette '+(r.silhouette==null?'n/a':r.silhouette.toFixed(3))+'</p>'+tbl(r.clusters,[['Cluster',c=>c.cluster],['Size',c=>c.size],['Top terms',c=>c.top_terms.join(', ')],['Top roles',c=>Object.keys(c.top_roles).join(', ')]])});
+run('#sb','#so',async o=>{const p=await api('/skills/search?q='+encodeURIComponent($('#sq').value));if(!p.count){o.textContent='No postings mention '+p.skill+'.';return}
+o.innerHTML='<div class="card"><b>'+esc(p.skill)+'</b>: '+p.count+' postings ('+pct(p.share)+'). Median salary with: '+money(p.salary_with&&p.salary_with.median)+' · without: '+money(p.salary_without&&p.salary_without.median)+'</div><h3>Related skills</h3>'+tbl(p.related,[['Skill',r=>r.skill],['Co-occurrences',r=>r.co_count],['Jaccard',r=>r.jaccard.toFixed(2)],['Lift',r=>r.lift.toFixed(2)]])+(p.industries?'<h3>Industries</h3>'+tbl(p.industries,[['Industry',r=>r.name],['Postings',r=>r.count]]):'')});
+$('#cb').onclick=async()=>{try{const r=await api('/skills/compare?skills='+encodeURIComponent($('#cq').value));bar('co',r.map(x=>x.skill),r.map(x=>x.share*100),'Share of postings (%)')}catch(e){alert(e.message)}};
+$('#sx').onclick=async()=>{try{const r=await api('/salary?title='+encodeURIComponent($('#st').value)+'&group='+$('#sg').value);$('#sm').textContent=r.note||r.matched+' matching postings';
+if(!r.groups.length){$('#sc').hidden=true;$('#sm').textContent=(r.note||'')+' No group has enough salary data (min 3 postings).';return}
+plot('sc',[{type:'box',x:r.groups.map(g=>g.name),q1:r.groups.map(g=>g.q1),median:r.groups.map(g=>g.median),q3:r.groups.map(g=>g.q3),lowerfence:r.groups.map(g=>g.min),upperfence:r.groups.map(g=>g.max),marker:{color:'#6d7cff'}}],'Salary distribution')}catch(e){$('#sm').innerHTML='<span class="err">'+esc(e.message)+'</span>'}};
+run('#cg','#cr',async o=>{const r=await api('/career',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({skills:$('#cs').value.split(','),target:$('#ct').value})});
+o.innerHTML='<div class="card"><b>'+esc(r.role)+'</b>: '+r.postings+' postings. Skill coverage: '+pct(r.coverage)+'</div><h3>Missing skills (by demand)</h3>'+tbl(r.missing,[['Skill',x=>x.skill],['In postings',x=>pct(x.share)],['Salary uplift',x=>money(x.salary_uplift)]])+'<h3>You already have</h3>'+(r.matched.map(x=>esc(x.skill)).join(', ')||'none yet')});
+run('#ab','#ar',async o=>{const r=await api('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:$('#at').value})});
+o.innerHTML='<h3>Skills found</h3>'+tbl(r.skills,[['Skill',s=>s.skill],['Share of dataset postings',s=>pct(s.dataset_share)]])+'<h3>Requirements</h3><ul>'+r.requirements.map(x=>'<li>'+esc(x)).join('')+'</ul><p>Years mentioned: '+(r.years_mentioned.join(', ')||'none')+'</p><h3>Closest roles</h3>'+tbl(r.closest_roles,[['Role',x=>x.role],['Skill overlap',x=>x.similarity.toFixed(2)]])});
+run('#ub','#ur',async o=>{const f=$('#uf').files[0];if(!f)throw new Error('Choose a CSV file first.');const fd=new FormData();fd.append('file',f);const r=await api('/upload',{method:'POST',body:fd});
+o.innerHTML='<div class="card">Loaded '+r.rows+' rows ('+r.with_salary+' with salary, '+r.with_skills+' with detected skills). Open Market Overview.</div>';status()});
+loadOv();</script></body></html>

@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkillScope AI</title><link rel="stylesheet" href="style.css"><script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script></head><body><div class="wrap">
+<nav class="top"><b>SkillScope AI</b><span><a class="btn ghost" href="#features">Features</a> <a class="btn" href="app.html">Open dashboard</a></span></nav>
+<div class="hero"><h1>The Intelligence Behind Your Next Career Move.</h1><p>Turn job postings into skill demand, salary signals and personalised learning gaps, computed from the data you load, with explainable methods.</p>
+<p><a class="btn" href="app.html">Launch SkillScope</a> <a class="btn ghost" href="#preview">See live preview</a></p></div>
+<section id="preview"><h2>Dashboard preview</h2><div class="card"><div id="pv" class="chart"></div><p id="pvmsg"></p></div></section>
+<section id="features"><h2>What you can do</h2><div class="grid">
+<div class="card"><h3>Market Overview</h3><p>Postings, top skills, salaries, industries, locations.</p></div>
+<div class="card"><h3>Skill Intelligence</h3><p>Demand, related skills (co-occurrence), comparisons.</p></div>
+<div class="card"><h3>Salary Explorer</h3><p>Distributions by role, experience and location.</p></div>
+<div class="card"><h3>Career Path</h3><p>Your skills vs a target role, ranked gaps.</p></div>
+<div class="card"><h3>JD Analyzer</h3><p>Paste a posting, extract skills and requirements.</p></div>
+<div class="card"><h3>Upload Studio</h3><p>Analyse your own CSV with validation.</p></div></div></section>
+<section><h2>Methods</h2><div class="card"><p>Dictionary-based NLP skill extraction, title normalisation, Jaccard/lift co-occurrence, quartile salary statistics, TF-IDF + K-Means clustering. No fabricated numbers: with no dataset loaded, nothing is shown.</p></div></section>
+<section style="text-align:center"><h2>Ready to explore?</h2><a class="btn" href="app.html">Open the dashboard</a></section>
+<footer class="mut" style="padding:30px 0;border-top:1px solid var(--line)">SkillScope AI · analytics are only as good as the dataset you load.</footer></div>
+<script>fetch('/api/overview').then(r=>r.ok?r.json():Promise.reject()).then(o=>{const t=o.top_skills.slice(0,12);
+Plotly.newPlot('pv',[{x:t.map(s=>s.skill),y:t.map(s=>s.share*100),type:'bar',marker:{color:'#6d7cff'}}],{paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#c9d1e6'},yaxis:{title:'% of postings'},margin:{t:10}},{displayModeBar:false,responsive:true});
+document.getElementById('pvmsg').textContent='Live from '+o.total+' loaded postings.'}).catch(()=>{document.getElementById('pvmsg').textContent='No dataset loaded yet. Open the dashboard and upload a CSV to see real results here.'})</script></body></html>

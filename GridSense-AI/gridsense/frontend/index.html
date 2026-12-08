@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridSense AI · Energy intelligence and demand forecasting</title>
+<meta name="description" content="Explore global electricity production, renewables, carbon intensity and demand forecasts.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050A12'/%3E%3Cpath d='M4 18h6l3-9 5 15 3-8h7' fill='none' stroke='%232DD4F0' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="brand" href="#/" aria-label="GridSense AI home">
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 18h6l3-9 5 15 3-8h8" fill="none" stroke="#2DD4F0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>GridSense <b>AI</b></span>
+  </a>
+  <nav aria-label="Primary">
+    <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+    <a href="#/explorer" data-nav="explorer">Country explorer</a>
+    <a href="#/forecast" data-nav="forecast">Forecasting</a>
+    <a href="#/data" data-nav="data">Your data</a>
+  </nav>
+</header>
+<div id="sample-banner" class="banner" hidden>Showing a synthetic sample dataset because the real data could not be downloaded. Values are not real statistics.</div>
+
+<main id="main">
+<!-- ============ LANDING ============ -->
+<section id="page-home" class="page" hidden>
+  <div class="hero">
+    <div class="hero-copy">
+      <h1>See where the world’s electricity comes from, and where demand is heading.</h1>
+      <p class="lede">GridSense AI turns open energy data into country profiles, renewable and carbon analytics, anomaly alerts and tested demand forecasts for more than 200 countries and regions.</p>
+      <div class="cta">
+        <a class="btn primary" href="#/dashboard">Open the dashboard</a>
+        <a class="btn" href="#/forecast">Forecast demand</a>
+      </div>
+    </div>
+    <figure class="hero-fig card">
+      <figcaption>World electricity generation by source, TWh per year</figcaption>
+      <div id="hero-chart" class="chart" style="height:340px"></div>
+      <small class="src">Source: Our World in Data, from Ember and the Energy Institute</small>
+    </figure>
+  </div>
+  <div class="stats" id="home-stats"></div>
+  <div class="wrap">
+    <h2>Seven modules, one workflow</h2>
+    <div class="modules">
+      <a href="#/dashboard"><h3>Global overview</h3><p>Production, demand, generation mix, top producers and headline indicators.</p></a>
+      <a href="#/forecast"><h3>Demand forecasting</h3><p>Six models backtested on held-out years and scored with MAE, RMSE and MAPE.</p></a>
+      <a href="#/dashboard/renewables"><h3>Renewable intelligence</h3><p>Solar, wind, hydro, nuclear and fossil trends, growth rates and rankings.</p></a>
+      <a href="#/dashboard/anomalies"><h3>Anomaly detection</h3><p>Unusual demand spikes and drops, each with data-driven context.</p></a>
+      <a href="#/explorer"><h3>Country explorer</h3><p>Click the world map, build a shortlist and compare countries side by side.</p></a>
+      <a href="#/dashboard/carbon"><h3>Carbon analytics</h3><p>Carbon intensity, estimated emissions and life-cycle reference values.</p></a>
+      <a href="#/data"><h3>Data explorer</h3><p>Upload a CSV, let GridSense validate and clean it, then filter, chart and export.</p></a>
+    </div>
+    <h2>Data and method</h2>
+    <div id="home-data" class="prose"></div>
+  </div>
+</section>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="page-dashboard" class="page" hidden>
+  <div class="wrap">
+    <div class="page-head">
+      <h1>Analytics dashboard</h1>
+      <label class="field">Country or region <select id="dash-country"></select></label>
+    </div>
+    <div class="tabs" role="tablist" id="dash-tabs">
+      <button role="tab" data-tab="overview">Overview</button>
+      <button role="tab" data-tab="renewables">Renewables</button>
+      <button role="tab" data-tab="carbon">Carbon</button>
+      <button role="tab" data-tab="anomalies">Anomalies</button>
+    </div>
+    <div id="dash-body" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============ EXPLORER ============ -->
+<section id="page-explorer" class="page" hidden>
+  <div class="wrap">
+    <div class="page-head"><h1>Country explorer</h1></div>
+    <div class="card">
+      <div class="controls">
+        <label class="field">Map metric <select id="map-metric"></select></label>
+        <label class="field grow">Year <span id="map-year-label" class="val"></span><input type="range" id="map-year" min="1990" max="2024" value="2023"></label>
+        <label class="field">Add a country <select id="add-country"></select></label>
+      </div>
+      <div id="map" class="chart" style="height:430px"></div>
+      <small class="src">Click a country to add it to your comparison. Grey areas have no data for this metric and year.</small>
+    </div>
+    <div class="card">
+      <div class="controls">
+        <div id="chips" class="chips" aria-label="Selected countries"></div>
+        <label class="field">Compare <select id="cmp-metric"></select></label>
+      </div>
+      <div id="cmp-chart" class="chart" style="height:360px"></div>
+    </div>
+    <div id="profile"></div>
+  </div>
+</section>
+
+<!-- ============ FORECAST ============ -->
+<section id="page-forecast" class="page" hidden>
+  <div class="wrap">
+    <div class="page-head"><h1>Forecasting workspace</h1></div>
+    <div class="card">
+      <div class="controls">
+        <label class="field">Country or region <select id="fc-country"></select></label>
+        <label class="field">Target <select id="fc-target"></select></label>
+        <label class="field grow">Horizon <span id="fc-h-label" class="val">10 years</span><input type="range" id="fc-h" min="1" max="25" value="10"></label>
+        <button class="btn primary" id="fc-run">Run forecast</button>
+      </div>
+    </div>
+    <div id="fc-out" aria-live="polite"><p class="empty">Choose a country and run a forecast. Every model is backtested on years it has not seen, so you can judge the numbers before trusting them.</p></div>
+  </div>
+</section>
+
+<!-- ============ DATA ============ -->
+<section id="page-data" class="page" hidden>
+  <div class="wrap">
+    <div class="page-head"><h1>Your data</h1></div>
+    <div class="card">
+      <label id="drop" class="drop" tabindex="0">
+        <input type="file" id="file" accept=".csv,.tsv,.txt" hidden>
+        <strong>Drop a CSV here or choose a file</strong>
+        <span>Up to 10 MB. GridSense detects the delimiter, trims names, removes empty and duplicate rows, and converts numbers and dates.</span>
+      </label>
+      <p class="src">No file handy? <a href="sample/sample_g7_energy.csv" download>Download a G7 energy sample</a> built from the real OWID data, then upload it.</p>
+      <div id="up-error" class="error" hidden></div>
+    </div>
+    <div id="up-out"></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <span>GridSense AI. Data: Our World in Data energy dataset (CC BY 4.0). Forecasts are statistical estimates, not advice.</span>
+</footer>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="vendor/plotly.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

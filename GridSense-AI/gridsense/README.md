@@ -54,6 +54,3 @@ tests/             pytest: API, metrics and models, upload pipeline
 
 ## Data explorer
 Accepts `.csv/.tsv/.txt` up to 10 MB and 200k rows. Detects delimiter and encoding, normalises headers, drops empty and duplicate rows, converts numeric text (including thousands separators) and date columns, warns about mostly-missing columns, and stores the cleaned table in SQLite. Filters run server-side; exports contain the filtered rows.
-
-## Extension ideas
-Rolling-origin backtests, hourly or daily grid data (ENTSO-E, EIA-930) for short-term load forecasting, pooled cross-country models, scheduled data refresh.

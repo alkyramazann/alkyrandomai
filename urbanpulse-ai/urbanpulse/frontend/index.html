@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UrbanPulse AI</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#0a1020;--panel:#111a2e;--line:#1f2a3a;--tx:#e8eef7;--mut:#8b99ad;--cy:#22d3ee;--or:#ff8a3d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Inter,system-ui,sans-serif}
+.mut{color:var(--mut)}.err{color:var(--or)}h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.05;margin:0 0 16px}
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:6vw;background:radial-gradient(ellipse at 70% 20%,#0e3a4a55,transparent 60%),radial-gradient(ellipse at 10% 90%,#ff8a3d1a,transparent 50%);animation:fade .8s}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1}}
+.hero em{color:var(--cy);font-style:normal}.btn{background:var(--cy);color:#04111a;border:0;padding:12px 22px;border-radius:8px;font-weight:600;cursor:pointer;width:max-content}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:40px;max-width:900px}.feat div{border:1px solid var(--line);background:var(--panel);padding:14px;border-radius:10px}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}@media(max-width:760px){.app{grid-template-columns:1fr}}
+nav{background:var(--panel);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:4px}nav b{color:var(--cy);margin-bottom:10px}
+nav a{padding:8px 10px;border-radius:6px;cursor:pointer;color:var(--mut)}nav a.on,nav a:hover{background:#1a2740;color:var(--tx)}
+main{padding:22px;max-width:1100px;width:100%}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+select,input{background:#0a1020;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:7px;margin-right:8px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:5px;text-align:left}a.dl{color:var(--cy)}
+#map{height:520px;border-radius:12px}
+</style></head><body><div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script type="text/babel">
+const {useState,useEffect,useRef}=React;
+const api=async(u,o)=>{const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||r.statusText);return j};
+function useApi(u){const[s,set]=useState({d:null,e:null,l:true});useEffect(()=>{set({d:null,e:null,l:true});api(u).then(d=>set({d,e:null,l:false})).catch(e=>set({d:null,e:e.message,l:false}))},[u]);return s}
+const Q=({s,children})=>s.l?<p className="mut">Loading…</p>:s.e?<p className="err">{s.e}</p>:children(s.d);
+const Plot=({data,layout={}})=>{const r=useRef();useEffect(()=>{Plotly.react(r.current,data,{paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#c8d3e0'},margin:{t:30,l:55,r:20,b:45},xaxis:{gridcolor:'#1f2a3a'},yaxis:{gridcolor:'#1f2a3a'},colorway:['#22d3ee','#ff8a3d','#a78bfa','#34d399','#f472b6'],...layout},{responsive:true,displaylogo:false,toImageButtonOptions:{format:'png',filename:'urbanpulse_chart'}})});return <div ref={r} style={{width:'100%',height:360}}/>};
+const Card=({t,children})=><div className="card"><h3 style={{marginTop:0}}>{t}</h3>{children}</div>;
+
+function MapView(){const[layer,setLayer]=useState('traffic');const s=useApi('/api/map/'+layer);const el=useRef(),map=useRef(),grp=useRef();
+useEffect(()=>{map.current=L.map(el.current).setView([40.73,-73.95],10);L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map.current);grp.current=L.layerGroup().addTo(map.current);return()=>map.current.remove()},[]);
+useEffect(()=>{grp.current.clearLayers();const p=s.d?.points||[];if(!p.length)return;const v=p.map(x=>x.value),lo=Math.min(...v),hi=Math.max(...v);
+p.forEach(x=>{const t=(x.value-lo)/((hi-lo)||1);L.circleMarker([x.lat,x.lon],{radius:4+6*t,color:t>.66?'#ff8a3d':'#22d3ee',fillOpacity:.6,weight:1}).bindPopup(`<b>${x.label}</b><br>${x.value.toFixed(1)} ${s.d.unit}`).addTo(grp.current)});map.current.fitBounds(p.map(x=>[x.lat,x.lon]))},[s.d]);
+return <><Card t="City Intelligence Map"><select value={layer} onChange={e=>setLayer(e.target.value)}><option value="traffic">Mobility (traffic counts)</option><option value="air">Air quality (PM2.5)</option></select>{s.e&&<span className="err">{s.e}</span>}<span className="mut"> Orange = top third of values</span></Card><div id="map" ref={el}/></>}
+
+function Mobility(){const h=useApi('/api/mobility/hourly'),m=useApi('/api/mobility/monthly');
+return <><Card t="Hourly profile (congestion pattern)"><Q s={h}>{d=><><Plot data={[{x:d.rows.map(r=>r.hour),y:d.rows.map(r=>r.value),type:'bar'}]} layout={{xaxis:{title:'Hour of day'}}}/><p className="mut">Highest-volume hours: {d.peak_hours.join(', ')}h (volume ≠ congestion; no speed data).</p></>}</Q></Card>
+<Card t="Monthly trend by year"><Q s={m}>{d=>{const ys=[...new Set(d.rows.map(r=>r.year))];return <Plot data={ys.map(y=>({name:y,type:'scatter',mode:'lines+markers',x:d.rows.filter(r=>r.year===y).map(r=>r.month),y:d.rows.filter(r=>r.year===y).map(r=>r.value)}))} layout={{xaxis:{title:'Month'}}}/>}}</Q></Card></>}
+
+function Environment(){const s=useApi('/api/environment/series?parameter=pm25');
+return <Card t="PM2.5 by station"><Q s={s}>{d=>{const L=[...new Set(d.rows.map(r=>r.location))];return <><Plot data={L.slice(0,12).map(l=>({name:l,type:'scatter',mode:'lines',x:d.rows.filter(r=>r.location===l).map(r=>r.date),y:d.rows.filter(r=>r.location===l).map(r=>r.value)}))}/><Plot data={[{type:'bar',x:d.summary.map(r=>r.location),y:d.summary.map(r=>r.mean)}]} layout={{yaxis:{title:'Mean µg/m³'}}}/></>}}</Q></Card>}
+
+const IND={'SP.POP.TOTL':'Population','SP.URB.TOTL.IN.ZS':'Urban population %','SP.URB.GROW':'Urban growth %','EN.POP.DNST':'Density (per km²)','EN.ATM.PM25.MC.M3':'PM2.5 exposure'};
+function Demo(){const[i,setI]=useState('SP.URB.TOTL.IN.ZS');const s=useApi('/api/indicators?indicator='+i);
+return <Card t="Population & demographics (World Bank, country level)"><select value={i} onChange={e=>setI(e.target.value)}>{Object.entries(IND).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><Q s={s}>{d=>{const C=[...new Set(d.rows.map(r=>r.country))];return <Plot data={C.map(c=>({name:c,type:'scatter',mode:'lines',x:d.rows.filter(r=>r.country===c).map(r=>r.year),y:d.rows.filter(r=>r.country===c).map(r=>r.value)}))}/>}}</Q></Card>}
+
+function Forecast(){const[t,setT]=useState('traffic');const s=useApi('/api/forecast?target='+t);
+return <Card t="Urban Prediction Engine"><select value={t} onChange={e=>setT(e.target.value)}><option value="traffic">Traffic volume</option><option value="air">PM2.5</option></select><Q s={s}>{d=><><Plot data={[{name:'Actual',x:d.history.map(r=>r.date),y:d.history.map(r=>r.value),mode:'lines'},{name:'Holdout prediction',x:d.test.map(r=>r.date),y:d.test.map(r=>r.value),mode:'lines'},{name:'Forecast',x:d.forecast.map(r=>r.date),y:d.forecast.map(r=>r.value),mode:'lines+markers'}]}/>
+<p>MAE <b>{d.metrics.mae.toFixed(2)}</b> · RMSE <b>{d.metrics.rmse.toFixed(2)}</b> · seasonal-naive MAE <b>{d.metrics.naive_mae.toFixed(2)}</b> {d.metrics.mae<d.metrics.naive_mae?'(model beats baseline)':<span className="err">(model does NOT beat baseline)</span>}</p><ul className="mut">{d.limitations.map(l=><li key={l}>{l}</li>)}</ul></>}</Q></Card>}
+
+function Compare(){const[c,setC]=useState('US,DE,GB,FR,JP');const ks=Object.keys(IND).join(',');const s=useApi(`/api/compare?entities=${c}&indicators=${ks}`);
+return <Card t="City / country comparison"><input value={c} onChange={e=>setC(e.target.value.toUpperCase())}/><span className="mut">ISO2 codes</span><Q s={s}>{d=>{const E=[...new Set(d.rows.map(r=>r.country))];return <><Plot data={E.map(e=>({name:e,type:'bar',x:d.rows.filter(r=>r.country===e).map(r=>IND[r.indicator]),y:d.rows.filter(r=>r.country===e).map(r=>r.norm)}))} layout={{barmode:'group',yaxis:{title:'Normalised 0–1'}}}/><p className="mut">{d.note}</p></>}}</Q></Card>}
+
+function Explorer(){const[p,setP]=useState(null),[err,setErr]=useState(''),[col,setCol]=useState(''),[lo,setLo]=useState(''),[hi,setHi]=useState(''),[rows,setRows]=useState(null);
+const qs=`column=${col}${lo!==''?'&lo='+lo:''}${hi!==''?'&hi='+hi:''}`;
+const up=async e=>{const f=new FormData();f.append('file',e.target.files[0]);try{setErr('');const r=await api('/api/upload',{method:'POST',body:f});setP(r);setCol(r.columns.find(c=>c.numeric)?.name||'')}catch(x){setErr(x.message)}};
+useEffect(()=>{if(p)api('/api/explorer?'+qs).then(setRows).catch(x=>setErr(x.message))},[p,col,lo,hi]);
+return <Card t="Data Explorer"><input type="file" accept=".csv" onChange={up}/>{err&&<p className="err">{err}</p>}{p&&<><p className="mut">{p.rows} rows after de-duplication. Nulls: {p.columns.filter(c=>c.nulls).map(c=>`${c.name}(${c.nulls})`).join(', ')||'none'}</p>
+<select value={col} onChange={e=>setCol(e.target.value)}>{p.columns.filter(c=>c.numeric).map(c=><option key={c.name}>{c.name}</option>)}</select><input placeholder="min" value={lo} onChange={e=>setLo(e.target.value)}/><input placeholder="max" value={hi} onChange={e=>setHi(e.target.value)}/><a className="dl" href={'/api/export?'+qs}>Export CSV</a>
+{rows&&col&&<Plot data={[{type:'histogram',x:rows.rows.map(r=>r[col])}]} layout={{xaxis:{title:col}}}/>}{rows&&<table><thead><tr>{p.columns.map(c=><th key={c.name}>{c.name}</th>)}</tr></thead><tbody>{rows.rows.slice(0,25).map((r,i)=><tr key={i}>{p.columns.map(c=><td key={c.name}>{String(r[c.name]??'')}</td>)}</tr>)}</tbody></table>}</>}</Card>}
+
+function Sources(){const s=useApi('/api/sources');return <Card t="Data sources & limitations"><Q s={s}>{d=>d.map(x=><p key={x.name}><b>{x.name}</b><br/><span className="mut">Licence: {x.license} · Coverage: {x.coverage} · Updates: {x.update}<br/>Limits: {x.limits}</span></p>)}</Q></Card>}
+
+const TABS={Map:MapView,Mobility,Environment,Demographics:Demo,Forecast,Compare,Explorer,Sources};
+function App(){const[go,setGo]=useState(location.hash==='#app');const[tab,setTab]=useState('Map');const V=TABS[tab];
+if(!go)return <section className="hero"><p className="mut">PROJECT 04</p><h1>See how your city<br/><em>actually moves & breathes.</em></h1><p className="mut" style={{maxWidth:560}}>UrbanPulse AI turns open mobility, air-quality and demographic data into maps, forecasts and comparisons — with every limitation stated.</p><button className="btn" onClick={()=>{location.hash='app';setGo(true)}}>Launch workspace →</button>
+<div className="feat">{['Intelligence map','Mobility analytics','Environment monitor','Forecast engine'].map(x=><div key={x}>{x}</div>)}</div></section>;
+return <div className="app"><nav><b>● UrbanPulse AI</b>{Object.keys(TABS).map(k=><a key={k} className={k===tab?'on':''} onClick={()=>setTab(k)}>{k}</a>)}</nav><main><V/></main></div>}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script></body></html>
